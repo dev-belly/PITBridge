@@ -17,6 +17,10 @@ def utc(value: str) -> str:
     # parser, so require whole-second offsets consistently for every timezone.
     if re.search(r"[+-][0-9:]+[.,][0-9]+\Z", value):
         raise ValueError("timestamp timezone offsets must use whole seconds")
+    # fromisoformat also carries overflowed offset fields into the next unit.
+    offset = re.search(r"[+-][0-9]{2}:?([0-9]{2})(?::?([0-9]{2}))?\Z", value)
+    if offset and any(int(part) >= 60 for part in offset.groups() if part is not None):
+        raise ValueError("timestamp timezone offset minutes and seconds must be between 00 and 59")
     if re.search(r"[.,][0-9]{7,}", value):
         raise ValueError("timestamps support at most microsecond precision (six fractional digits)")
     fraction = re.search(r"([0-9:]+)[.,][0-9]+", value)
