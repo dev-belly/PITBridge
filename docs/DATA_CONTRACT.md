@@ -14,6 +14,8 @@ digits, attached to an explicit seconds field (`HH:MM:SS` or `HHMMSS`). Fraction
 on shortened hour/minute forms are rejected. Excess digits are rejected, including trailing zeros; they are never
 truncated or rounded into an earlier decision. UTC offsets must use whole
 seconds (ordinary `Z`, `+08:00` and `-05:00` offsets remain supported).
+Minutes and seconds in numeric offsets each range from 00 to 59, including
+compact offsets such as `+0530`.
 Fractional-second offsets are rejected because the underlying datetime parser
 can discard their fraction when the whole-second offset is zero. JSON, native
 CSV and the optional pandas example use this same validation before selection

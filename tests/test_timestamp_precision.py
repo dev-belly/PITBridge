@@ -58,6 +58,11 @@ class TimestampPrecisionTests(unittest.TestCase):
             with self.subTest(offset=offset), self.assertRaisesRegex(ValueError, "whole seconds"):
                 utc("2026-01-01T00:00:00" + offset)
 
+    def test_timezone_offset_minutes_and_seconds_cannot_roll_over(self):
+        for offset in ("+00:60", "-0060", "+00:00:60", "-003560"):
+            with self.subTest(offset=offset), self.assertRaisesRegex(ValueError, "between 00 and 59"):
+                utc("2026-01-01T08:00:00" + offset)
+
     def test_fractions_require_an_explicit_seconds_field(self):
         for clock in ("00.5", "00:00.5", "0000,5"):
             with self.subTest(clock=clock), self.assertRaisesRegex(ValueError, "hours, minutes and seconds"):
@@ -69,6 +74,8 @@ class TimestampPrecisionTests(unittest.TestCase):
             ("2026-01-01T08:00:00.123456+08:00", "2026-01-01T00:00:00.123456+00:00"),
             ("2026-01-01T00:00:00,1Z", "2026-01-01T00:00:00.100000+00:00"),
             ("2026-01-01T00:00:01+00:00:01", "2026-01-01T00:00:00.000000+00:00"),
+            ("2026-01-01T08:00:00-0530", "2026-01-01T13:30:00.000000+00:00"),
+            ("2026-01-01T08:00:00+00:59:59", "2026-01-01T07:00:01.000000+00:00"),
         ):
             with self.subTest(value=value):
                 self.assertEqual(utc(value), expected)
@@ -82,6 +89,17 @@ class TimestampPrecisionTests(unittest.TestCase):
                     decode_inputs(data)
         with self.assertRaisesRegex(ValueError, "microsecond precision"):
             Decision("d", "e", LATE)
+
+    def test_malformed_ingestion_offset_is_rejected_by_json_and_native_csv(self):
+        data = inputs()
+        data["observations"][0]["ingested_at"] = "2026-01-01T01:00:00+00:60"
+        with self.assertRaisesRegex(ValueError, "between 00 and 59"):
+            decode_inputs(data)
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            write_csvs(directory, data)
+            with self.assertRaisesRegex(ValueError, "observations.csv row 2: .*between 00 and 59"):
+                load_csv_inputs(directory)
 
     def test_one_supported_microsecond_after_cutoff_stays_unavailable(self):
         data = inputs()
