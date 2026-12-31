@@ -1,25 +1,20 @@
-# PITBridge｜金融时点数据与版本溯源
+# PITBridge｜按决策时点还原数据
 
-**[直接试用：无需登录或安装](https://dev-belly.github.io/PITBridge/try/)**
-改一个入库时间，对照“只看事件日期”的错误结果与决策时点快照；可以复制场景链接，
-或[下载当前情景并在本地独立核验](examples/README.md#replay-a-downloaded-browser-scenario)。
-这是固定合成发票的浏览器教学案例，微秒边界与 Python/SQLite 独立复算核对。
-接入自己的数据请继续使用下文的 Python API 和三表 CSV 合同。
+[English](README.md) · [在线试用](https://dev-belly.github.io/PITBridge/try/) · [导入 CSV](docs/CSV_INPUTS.md) · [在线报告](https://dev-belly.github.io/PITBridge/)
 
-[规模实测](docs/SCALING.md)：十万与百万行观察记录各运行三次，记录耗时、整个进程的峰值内存、源代码哈希和输出摘要；包含迟到修订、删除后的回退、TTL 及独立计算抽样对照。
+**决策时间只差一微秒，同一张发票该取哪个金额？**
 
-**核心问题：做出信贷决策时，银行当时到底能看到哪个版本的数据？**
+这张合成发票的业务日期是 1 月 31 日。4 月 1 日，金额从 10 万元更正为 13.5 万元。系统在 4 月 3 日零点才收到更正。下面两个链接只改变决策时点，时间均为 UTC。
 
-[浏览器里试一张发票（Colab）](https://colab.research.google.com/github/dev-belly/PITBridge/blob/main/examples/decision_time.ipynb) · [本地案例](examples/README.md#a-correction-that-arrives-later) · [从 CSV 表格开始](docs/CSV_INPUTS.md) · [在线报告](https://dev-belly.github.io/PITBridge/) · [提交试用反馈](https://github.com/dev-belly/PITBridge/issues/new?template=trial_feedback.md)
+- [入库前一微秒](https://dev-belly.github.io/PITBridge/try/#decision=2026-04-02T23:59:59.999999Z&ingested=2026-04-03T00:00:00Z)选中 **10 万元**（`invoice-v1`）。只按业务日期关联会提前用到更正金额。
+- [恰好入库时](https://dev-belly.github.io/PITBridge/try/#decision=2026-04-03T00:00:00Z&ingested=2026-04-03T00:00:00Z)选中 **13.5 万元**（`invoice-v2`）。在决策时刻到达的记录已经可用。
 
-Notebook 使用 **dev-belly/PITBridge** 的完整源码 URL，固定到一个提交版本，无需克隆。
-修改决策或入库时间，即可查看当时应选择哪个发票版本。
+发布和入库两个时间取较晚者作为可用时间。引擎还会检查业务时间、版本顺序和有效期。
+[时间边界测试](tests/test_timestamp_precision.py) · [下载这组输入，用 Python 和 SQLite 分别重算](examples/README.md#replay-a-downloaded-browser-scenario)
 
-[何时选 PITBridge、SQL/pandas 或 Feast，以及如何复用已有 API](docs/CHOOSING.md)
+[本地案例](examples/README.md#a-correction-that-arrives-later) · [Colab 笔记本](https://colab.research.google.com/github/dev-belly/PITBridge/blob/main/examples/decision_time.ipynb) · [工具选型](docs/CHOOSING.md) · [试用反馈](https://github.com/dev-belly/PITBridge/issues/new?template=trial_feedback.md)
 
-例如，一月份开票金额在二月份公开、三月份才进入银行系统，四月份又被修订。直接按照“一月份”去关联历史申请，会把后来的信息放进早期特征，导致回测过于乐观。
-
-PITBridge 同时处理数据发生时间、公开时间、入库时间和修订版本；以 SQLite SQL 生成特征，用独立 Python 枚举结果核验，并保留每一个特征的来源记录。
+Colab 安装固定提交，无需克隆。[规模实测](docs/SCALING.md)覆盖十万行与百万行输入，各运行三次，记录耗时、峰值内存和独立抽样核对结果。
 
 ![保存结果的可复现图表](docs/evidence.png)
 

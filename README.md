@@ -1,32 +1,27 @@
 # PITBridge
 
-*Decision-time data. Source-level proof.*
+[中文说明](README.zh-CN.md) · [Try it in your browser](https://dev-belly.github.io/PITBridge/try/) · [Python notebook](https://colab.research.google.com/github/dev-belly/PITBridge/blob/main/examples/decision_time.ipynb) · [Import CSV](docs/CSV_INPUTS.md) · [Full report](https://dev-belly.github.io/PITBridge/) · [CI](https://github.com/dev-belly/PITBridge/actions/workflows/ci.yml)
 
-Source clocks → revision winners → features. Data, method and replayable evidence.
+**Can one microsecond change the value of an invoice?**
 
-**Financial features as they were known when a decision was made.**
+A January invoice was corrected from CNY 100,000 to CNY 135,000. The correction was
+published on April 1 and reached the database at midnight on April 3 UTC.
+Open these two decisions against the same synthetic records.
 
-[![CI](https://github.com/dev-belly/PITBridge/actions/workflows/ci.yml/badge.svg)](https://github.com/dev-belly/PITBridge/actions/workflows/ci.yml)
-[Try it now · no sign-in](https://dev-belly.github.io/PITBridge/try/) · [Python notebook](https://colab.research.google.com/github/dev-belly/PITBridge/blob/main/examples/decision_time.ipynb) · [Bring CSV tables](docs/CSV_INPUTS.md) · [Full report](https://dev-belly.github.io/PITBridge/) · [中文说明](README.zh-CN.md)
+- [One microsecond before arrival](https://dev-belly.github.io/PITBridge/try/#decision=2026-04-02T23:59:59.999999Z&ingested=2026-04-03T00:00:00Z) — the snapshot still selects **100,000** (`invoice-v1`). Joining on the January date alone leaks the correction.
+- [Exactly at arrival](https://dev-belly.github.io/PITBridge/try/#decision=2026-04-03T00:00:00Z&ingested=2026-04-03T00:00:00Z) — the snapshot now selects **135,000** (`invoice-v2`). The cutoff includes records that arrive at the decision instant.
 
-**Change one arrival time and see which invoice revision survives.** The
-[30-second browser lesson](https://dev-belly.github.io/PITBridge/try/) runs
-without installation or an account. Compare a wrong event-only join with the
-decision-time result, then copy a link or [download and replay your exact scenario](examples/README.md#replay-a-downloaded-browser-scenario).
-Its fixed synthetic case is checked against SQLite and the independent Python engine. To use your
-own data, continue with the Python API or strict CSV importer below.
+PITBridge builds point-in-time features in Python and SQLite. A revision becomes
+available at the later of publication and ingestion. The engine also checks event
+time, revision order and freshness. [Selection rules](docs/METHODOLOGY.md) · [Boundary tests](tests/test_timestamp_precision.py)
 
-The notebook installs **dev-belly/PITBridge** from a full source URL pinned to one
-commit; no local checkout is needed. Change a decision or ingestion time to see
-which invoice revision remains available.
+[Download and replay either scenario](examples/README.md#replay-a-downloaded-browser-scenario)
+to compare SQLite with an independent Python implementation. The browser example
+runs without installation or sign-in. The notebook installs a pinned commit.
 
-[Choosing a tool / API reuse](docs/CHOOSING.md) · [Methodology](docs/METHODOLOGY.md) · [Data contract](docs/DATA_CONTRACT.md)
+[When to use PITBridge](docs/CHOOSING.md) · [Data contract](docs/DATA_CONTRACT.md) · [Scale measurements](docs/SCALING.md)
 
-[Scale measurements](docs/SCALING.md): three isolated trials each at 100,000 and
-1,000,000 observations, with late corrections, tombstones, TTL and an independent
-oracle sample. Reproduce with `pitbridge benchmark --rows 100000 1000000 --repeats 3`.
-
-An invoice dated January can be published in February, arrive in March, and be corrected later. Joining on January's date alone can put future knowledge into an earlier credit decision. PITBridge resolves **event time, publication time, ingestion time and observation revisions** before exporting a feature snapshot.
+To repeat the scale study after installation, run `pitbridge benchmark --rows 100000 1000000 --repeats 3`.
 
 ![Decision-time leakage counterexample](docs/evidence.png)
 
